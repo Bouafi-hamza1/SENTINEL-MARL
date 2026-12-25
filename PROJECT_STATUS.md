@@ -9,3 +9,4 @@ G02 à G10 restent à réaliser. Aucun modèle entraîné ni résultat scientifi
 2. Ajouter la politique aléatoire puis PPO centralisé, MAPPO et communication apprise.
 3. Brancher FastAPI, les workers et le tableau de bord React.
 4. Évaluer les modèles, vérifier l’interface et documenter les expériences.
+Phase 2 — 7 tests réussis, traces JSON vérifiables, profils et délais configurables.

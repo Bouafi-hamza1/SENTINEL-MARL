@@ -20,7 +20,12 @@ def run(seed=42):
     while env.agents:
         actions = {a: defend(o) for a, o in obs.items()}
         obs, rewards, _, _, _ = env.step(actions)
-        yield env.time, int(env.bad.sum()), int(env.off.sum()), next(iter(rewards.values()))
+        yield (
+            env.time,
+            int(env.bad.sum()),
+            int(env.off.sum()),
+            next(iter(rewards.values())),
+        )
 
 
 if __name__ == "__main__":

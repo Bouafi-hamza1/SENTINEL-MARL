@@ -4,3 +4,13 @@ __pycache__/
 .pytest_cache/
 results/
 *.pt
+ 
+node_modules/
+dist/
+test-results/
+playwright-report/
+*.db*
+checkpoints/
+runs/
+*.log
+.ruff_cache/
