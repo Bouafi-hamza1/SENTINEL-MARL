@@ -1,0 +1,8 @@
+algorithm: mappo
+seed: 7
+steps: 256
+epochs: 3
+hidden: 32
+rollout: 64
+batch: 32
+env: {subnets: 2, hosts: 3, horizon: 32}
