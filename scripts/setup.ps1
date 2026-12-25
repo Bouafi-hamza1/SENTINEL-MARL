@@ -16,3 +16,4 @@ npm.cmd ci
 if ($LASTEXITCODE) { throw "Dépendances Node" }
 npm.cmd run build
 if ($LASTEXITCODE) { throw "Compilation" }
+Set-Location (Split-Path $PSScriptRoot)

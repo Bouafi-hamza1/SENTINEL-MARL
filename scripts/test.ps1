@@ -7,3 +7,4 @@ npm.cmd test
 if ($LASTEXITCODE) {throw "Tests interface"}
 npm.cmd run build
 if ($LASTEXITCODE) {throw "Compilation"}
+Set-Location (Split-Path $PSScriptRoot)
