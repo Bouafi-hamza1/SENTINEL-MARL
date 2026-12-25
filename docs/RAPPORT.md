@@ -115,6 +115,8 @@ Pour un indicateur, nous calculons sa moyenne sur les épisodes de chaque graine
 
 Les [tableaux détaillés et données sources](RESULTS.md) couvrent 7 365 épisodes d’évaluation. Sans imitation, le succès reste nul pour les politiques apprises après 1 024 pas. MAPPO et MAPPO-COMM maintiennent 100 % de disponibilité malgré une part moyenne compromise de 24,03 %. La pénalité de service et le délai avant le bénéfice d’une restauration peuvent favoriser l’inaction. Cette explication est une hypothèse à tester en modifiant les coûts sur de nouvelles graines.
 
+![Comparaison appariée sur 100 scénarios](paired/success.svg)
+
 | Variante après imitation | Taux de succès | Retour moyen | Part compromise |
 |---|---:|---:|---:|
 | Défense à règles | 38 % | −5,46 | 1,83 % |

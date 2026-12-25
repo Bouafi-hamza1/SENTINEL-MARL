@@ -6,5 +6,7 @@
 **/test-results
 results
 **/*.log
-docs/validation/*/
+docs/*/comm-*
+docs/*/ppo-*
+docs/*/mappo-*
 docs/screenshots

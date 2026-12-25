@@ -26,3 +26,4 @@ Phase 11. Le client et le service local sont utilisables. Les études fournies s
 ## Évolutions scientifiques possibles
 
 Étendre le budget et la densité des incidents sur de nouvelles graines. La disponibilité CUDA et le comportement en environnement distribué restent à mesurer. Les modèles restent destinés à une simulation locale.
+- Docker Compose Linux amd64, image PyTorch CPU construite. API, chargement du modèle guidé et 24 tests réussis dans le conteneur après correction des exclusions Docker.

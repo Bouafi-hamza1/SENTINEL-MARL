@@ -8,4 +8,4 @@
 - Le nombre initial d’incidents reste en général fixe. La part compromise peut donc baisser mécaniquement quand le réseau grandit. Valider aussi à densité constante. Le calcul des messages emploie une matrice dense et le volume comptabilisé exclut les en-têtes.
 - Les 1 024 pas ne démontrent aucune convergence. La grande configuration research reste disponible séparément. À 176 pas par seconde, 1 920 000 pas représentent environ trois heures pour le seul apprentissage, avant évaluation. Le débit du grand modèle dépend du matériel.
 - La console est monoposte et locale. Les services ne comportent ni gestion d’accès multi-utilisateur ni déploiement de production. Les notifications WS signalent les changements et les clients relisent les mesures via HTTP. Les exports PDF sont des synthèses. Les données détaillées restent dans CSV et JSON.
-- Les vérifications portent sur Windows et Chromium. CUDA et le lancement complet de Docker restent à valider. Le fichier Compose a été contrôlé statiquement.
+- Les vérifications couvrent Windows, Chromium et l’image CPU Linux x86-64. CUDA et les autres architectures matérielles restent à valider.

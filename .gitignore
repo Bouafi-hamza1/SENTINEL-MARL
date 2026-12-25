@@ -4,7 +4,6 @@ __pycache__/
 .pytest_cache/
 results/
 *.pt
- 
 node_modules/
 dist/
 test-results/
@@ -18,5 +17,4 @@ docs/imitation/*/
 docs/validation/*/
 docs/validation/*.tmp
 docs/imitation/*.tmp
-docs/paired/__*/
 docs/paired/*/

@@ -1,4 +1,4 @@
-import argparse, csv, itertools, json, platform, subprocess, time, uuid
+import argparse, csv, json, platform, subprocess, time, uuid
 from pathlib import Path
 import numpy as np
 import psutil

@@ -22,6 +22,10 @@ Chaque politique apprise a bénéficié du même budget de démonstrations et de
 | Canal mis à zéro | 500 | 32,8 % | −5,57 | 94,45 % | 1,93 % |
 | Messages décalés | 500 | 41,4 % | −5,37 | 94,95 % | 1,95 % |
 
+![Taux de réussite mesurés](paired/success.svg)
+
+[Différences par paire](paired/contrasts.csv) · Pour reproduire la figure et les intervalles, exécuter `python -m research.evaluation.figure` à la racine du dépôt.
+
 Chaque différence ci-dessous est calculée par graine puis agrégée sur cinq paires. Intervalles bilatéraux de Student à 95 %, quatre degrés de liberté, en points de pourcentage. Ces intervalles conditionnent sur les scénarios choisis.
 
 | MAPPO-COMM moins… | Écart | Intervalle |

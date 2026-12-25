@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="490" viewBox="0 0 960 490" role="img"><title>Succès et intervalles de confiance après imitation</title>
+<rect width="960" height="490" rx="20" fill="#0d1726"/><g font-family="Arial, sans-serif" fill="#e8f1fa">
+<text x="36" y="46" font-weight="bold" font-size="24">Succès des défenses après imitation</text>
+<text x="36" y="75" font-size="16" fill="#a5bad5">4 zones   /   20 hôtes   /   100 scénarios communs   /   5 graines par politique apprise</text>
+<path stroke="#29384d" d="M230 120V412"/><text x="230" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">0 %</text>
+<path stroke="#29384d" d="M310 120V412"/><text x="310" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">10 %</text>
+<path stroke="#29384d" d="M390 120V412"/><text x="390" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">20 %</text>
+<path stroke="#29384d" d="M470 120V412"/><text x="470" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">30 %</text>
+<path stroke="#29384d" d="M550 120V412"/><text x="550" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">40 %</text>
+<path stroke="#29384d" d="M630 120V412"/><text x="630" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">50 %</text>
+<path stroke="#29384d" d="M710 120V412"/><text x="710" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">60 %</text>
+<path stroke="#29384d" d="M790 120V412"/><text x="790" y="109" text-anchor="middle" font-size="14" fill="#a5bad5">70 %</text>
+<text x="36" y="146" font-size="17">PPO centralisé</text><rect x="230" y="128" width="392.0" height="24" rx="4" fill="#3b9bff"/><text x="900" y="146" font-size="19" font-weight="bold" text-anchor="end">49,0 %</text>
+<path stroke="#f9fcff" stroke-width="2" d="M586.8804386765967 140H657.1195613234033M586.8804386765967 134v12M657.1195613234033 134v12"/><circle cx="622.0" cy="140" r="4" fill="white"/>
+<text x="36" y="195" font-size="17">MAPPO-COMM</text><rect x="230" y="177" width="336.0" height="24" rx="4" fill="#28dce9"/><text x="900" y="195" font-size="19" font-weight="bold" text-anchor="end">42,0 %</text>
+<path stroke="#f9fcff" stroke-width="2" d="M468.4206922761144 189H663.5793077238857M468.4206922761144 183v12M663.5793077238857 183v12"/><circle cx="566.0" cy="189" r="4" fill="white"/>
+<text x="36" y="244" font-size="17">Règles fixes</text><rect x="230" y="226" width="304.0" height="24" rx="4" fill="#4ad1a4"/><text x="900" y="244" font-size="19" font-weight="bold" text-anchor="end">38,0 %</text>
+<text x="36" y="293" font-size="17">MAPPO</text><rect x="230" y="275" width="300.8" height="24" rx="4" fill="#ac92ff"/><text x="900" y="293" font-size="19" font-weight="bold" text-anchor="end">37,6 %</text>
+<path stroke="#f9fcff" stroke-width="2" d="M415.043880096452 287H646.556119903548M415.043880096452 281v12M646.556119903548 281v12"/><circle cx="530.8" cy="287" r="4" fill="white"/>
+<text x="36" y="342" font-size="17">Canal nul</text><rect x="230" y="324" width="262.4" height="24" rx="4" fill="#8092b0"/><text x="900" y="342" font-size="19" font-weight="bold" text-anchor="end">32,8 %</text>
+<path stroke="#f9fcff" stroke-width="2" d="M385.7845079604047 336H599.0154920395953M385.7845079604047 330v12M599.0154920395953 330v12"/><circle cx="492.4" cy="336" r="4" fill="white"/>
+<text x="36" y="391" font-size="17">Messages décalés</text><rect x="230" y="373" width="331.2" height="24" rx="4" fill="#8092b0"/><text x="900" y="391" font-size="19" font-weight="bold" text-anchor="end">41,4 %</text>
+<path stroke="#f9fcff" stroke-width="2" d="M464.2293009643215 385H658.1706990356785M464.2293009643215 379v12M658.1706990356785 379v12"/><circle cx="561.2" cy="385" r="4" fill="white"/>
+<text x="36" y="456" font-size="15" fill="#a5bad5">Les traits blancs indiquent les IC à 95 % entre graines. Une seule évaluation par scénario pour les règles.</text></g></svg>
