@@ -1,0 +1,11 @@
+# Avancement — phase 2 en cours
+
+G01 en cours. Le simulateur PettingZoo et la politique heuristique fonctionnent. Cinq tests réussis avec Python 3.12 sous Windows via python -m pytest -q. La démo produit une trace agrégée, sans replay complet.
+
+G02 à G10 restent à réaliser. Aucun modèle entraîné ni résultat scientifique disponible.
+
+## Feuille de route
+1. Compléter G01 avec configuration YAML, délais, historique et replay vérifié.
+2. Ajouter la politique aléatoire puis PPO centralisé, MAPPO et communication apprise.
+3. Brancher FastAPI, les workers et le tableau de bord React.
+4. Évaluer les modèles, vérifier l’interface et documenter les expériences.
