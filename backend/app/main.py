@@ -90,6 +90,25 @@ async def scheduler():
         await asyncio.sleep(0.35)
 
 
+def install_examples():
+    """Install measured example runs once without replacing local work."""
+    import shutil
+    for key in ["pilot","validation","comm","mappo","ppo"]:
+        study=key in ("pilot","validation")
+        source=Path("docs")/key if study else Path("docs/models")/key
+        meta=source/("manifest.json" if study else "config.json")
+        if not meta.exists() or sql("SELECT id FROM runs WHERE id=:key",key=key): continue
+        data=json.loads(meta.read_text())
+        files=["manifest.json","raw.csv","summary.json"] if study else ["latest.pt","metrics.jsonl","config.json"]
+        if not all((source/name).is_file() for name in files): continue
+        folder=root/key
+        folder.mkdir(exist_ok=True)
+        for name in files: shutil.copyfile(source/name,folder/name)
+        sql("INSERT INTO runs VALUES (:key,:kind,:cfg,'completed',:stamp,:detail)",key=key,kind="experiment" if study else "training",
+            cfg=json.dumps(data.get("config",data)),stamp=data.get("utc",meta.stat().st_mtime),
+            detail="Mesures CPU · "+key+" · horizon 32")
+
+
 @asynccontextmanager
 async def lifespan(app):
     global process
@@ -97,6 +116,8 @@ async def lifespan(app):
         "CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY,kind TEXT,config TEXT,status TEXT,stamp REAL,detail TEXT)"
     )
     sql("PRAGMA user_version=1")
+    if root == Path("results/local"):
+        install_examples()
     sql(
         "UPDATE runs SET status='failed',detail='Session interrompue' WHERE status IN ('running','paused','pausing','cancelling','active')"
     )
@@ -427,6 +448,12 @@ def export(key: str, fmt: Literal["csv", "json", "pdf", "pt"]):
                 pdf.line(*a, *b)
     pdf.save()
     return Response(stream.getvalue(), media_type="application/pdf")
+
+
+@app.get("/api/pilot")
+def pilot():
+    path=Path("docs/pilot/summary.json")
+    return json.loads(path.read_text()) if path.exists() else []
 
 
 if Path("frontend/dist").exists():

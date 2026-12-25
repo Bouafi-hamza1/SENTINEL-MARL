@@ -12,3 +12,4 @@ G02 à G10 restent à réaliser. Aucun modèle entraîné ni résultat scientifi
 Phase 2 — 7 tests réussis, traces JSON vérifiables, profils et délais configurables.
 Phases 3–5 — PPO, MAPPO et communication testés sur CPU. 12 tests, dont reprise déterministe, masques et gradients. Évaluation en attente.
 Phase 6 — API, persistance SQLite, traces et export PDF testés. 13 tests réussis. Pilote en cours.
+Phases 7–9 — 11 vues, 55 captures Chromium sans débordement global. Pilote complet de 1 285 épisodes. Évaluation complémentaire en cours.

@@ -4,3 +4,4 @@
 - v0.1 — Environnement parallèle et défense heuristique.
 - v0.3 — Optimisation PPO et MAPPO, agrégation par moyenne ou attention et checkpoints.
 - v0.4 — Évaluations multi-graines, API et file locale, initialisation du client.
+- v0.5 — Console de simulation et de recherche, exports, étude pilote et trois modèles de la première graine.

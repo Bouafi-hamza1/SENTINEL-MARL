@@ -14,3 +14,6 @@ checkpoints/
 runs/
 *.log
 .ruff_cache/
+docs/validation/__*/
+docs/validation/*/
+docs/validation/*.tmp
