@@ -1,6 +1,7 @@
 """Single source of truth for interactive simulation, evaluation and replay."""
 
 import hashlib
+import time
 import json
 import numpy as np
 import yaml
@@ -54,7 +55,9 @@ class Episode:
         return acts, dict(probabilities=probabilities)
 
     def advance(self, forced=None):
+        start = time.perf_counter()
         actions, extra = self.decide() if forced is None else (forced, {})
+        extra["latency"] = (time.perf_counter() - start) * 1000
         e = self.env
         e.traffic = extra.get("bytes", 0) / max(1, e.n * (e.n - 1) * 32 * 4)
         self.obs, r, _, _, info = e.step(actions)

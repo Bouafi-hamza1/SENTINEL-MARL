@@ -1,0 +1,12 @@
+base: 4
+sizes: [4]
+methods: [random, heuristic, ppo, mappo, comm]
+dimensions: []
+hosts: 5
+horizon: 32
+steps: 128
+episodes: 2
+seeds: [7]
+validation: 5000000
+test: 6000000
+

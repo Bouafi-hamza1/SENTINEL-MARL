@@ -1,0 +1,19 @@
+base: 4
+sizes: [2,4,8,16]
+methods: [random, heuristic, ppo, mappo, comm]
+dimensions: [4,8,16,32]
+hosts: 5
+horizon: 32
+steps: 1024
+episodes: 5
+seeds: [7,11,17,23,31]
+validation: 5000000
+test: 6000000
+tests:
+  validation: {profile: slow}
+  pulse: {profile: pulse}
+  cluster: {profile: cluster}
+  persistence: {profile: persistent}
+  unseen_graph: {topology: ring}
+  noisy: {noise: 0.2, delay: 2}
+  clean: {noise: 0, delay: 0}
