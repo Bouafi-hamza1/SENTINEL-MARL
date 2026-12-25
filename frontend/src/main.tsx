@@ -116,7 +116,11 @@ function App() {
     refetchInterval: 3500,
   });
   const trainId = train || runs.find((r) => r.kind === "training")?.id || "";
-  const studyId = study || runs.find((r) => r.kind === "experiment")?.id || "";
+  const studyId =
+    study ||
+    (page === 6 && runs.some((r) => r.id === "pilot")
+      ? "pilot"
+      : runs.find((r) => r.kind === "experiment")?.id || "");
   const training = useRun(trainId, runs),
     experiment = useRun(studyId, runs),
     archive = useRun(past, runs);
@@ -284,7 +288,7 @@ function App() {
               .filter((r) => r.checkpoint)
               .map((r) => (
                 <option key={r.id} value={r.id}>
-                  Poids · {r.id.slice(0, 7)}
+                  Poids · {label[r.id] || r.id.slice(0, 7)}
                 </option>
               ))}
           </select>
@@ -306,7 +310,16 @@ function App() {
       </div>
     </section>
   );
-  const data = experiment?.summary || (!studyId ? pilot : []);
+  const [seedFilter, filterSeed] = useState("");
+  useEffect(() => filterSeed(""), [studyId]);
+  const selectedResult = useQuery<Row[]>({
+    queryKey: ["seed", studyId, seedFilter],
+    queryFn: () => api("results/" + studyId + "/" + seedFilter),
+    enabled: !!studyId && !!seedFilter,
+  });
+  const data = seedFilter
+    ? selectedResult.data || []
+    : experiment?.summary || (!studyId ? pilot : []);
   const selectStudy = (
     <div className="line">
       <SelectRun
@@ -314,7 +327,32 @@ function App() {
         id={studyId}
         select={setStudy}
       />
-      {!studyId && pilot.length > 0 && <code>Pilote CPU · horizon 32</code>}
+      {experiment?.summary && (
+        <select
+          aria-label="Graine d’entraînement"
+          value={seedFilter}
+          onChange={(e) => filterSeed(e.target.value)}
+        >
+          <option value="">Toutes les graines</option>
+          {experiment.config.seeds.map((s: number) => (
+            <option key={s} value={s}>
+              Graine {s}
+            </option>
+          ))}
+        </select>
+      )}
+      {(!studyId || studyId === "pilot") && pilot.length > 0 && (
+        <code>Pilote CPU · horizon 32</code>
+      )}
+      {studyId === "paired" && (
+        <code>Imitation préalable · 100 scénarios · 5 graines</code>
+      )}
+      {studyId === "imitation" && (
+        <code>MAPPO-COMM avec imitation préalable · 20 scénarios</code>
+      )}
+      {studyId === "validation" && (
+        <code>100 scénarios indépendants · 5 graines par modèle appris</code>
+      )}
     </div>
   );
   const size = cfg.subnets * cfg.hosts;
@@ -342,6 +380,7 @@ function App() {
   );
   const snap = archive?.frames?.[cursor];
   const exportKey = report || sim?.id;
+  const spec = sim?.config.spec;
   return (
     <div className={"app " + (closed ? "closed " : "") + theme}>
       <nav>
@@ -472,6 +511,29 @@ function App() {
             <>
               <section>
                 <h3>Observations locales {selectAgent}</h3>
+                {spec && (
+                  <div className="line padded">
+                    {[
+                      cfg.hosts + " hôtes × 4 signaux",
+                      "Encodeur · " + spec.hidden,
+                      ...(spec.algorithm === "comm"
+                        ? [
+                            "Message · " + spec.dim,
+                            spec.attention ? "Attention" : "Moyenne locale",
+                          ]
+                        : spec.algorithm === "ppo"
+                          ? ["Contexte global"]
+                          : []),
+                      "Acteur · " + spec.hidden,
+                      1 + 5 * cfg.hosts + " choix",
+                    ].map((t, i) => (
+                      <div key={t} className="line">
+                        {i > 0 && <ChevronRight />}
+                        <code>{t}</code>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="padded">
                   {f.alerts
                     .slice(agent * cfg.hosts, (agent + 1) * cfg.hosts)
@@ -535,7 +597,7 @@ function App() {
             <>
               {selectStudy}
               {data.length ? (
-                <Compare data={data} scale={page === 6} />
+                <Compare key={studyId} data={data} scale={page === 6} />
               ) : (
                 <section>
                   Pas de résultats pour cette sélection.{" "}
@@ -561,7 +623,10 @@ function App() {
                 <>
                   <div className="grid2">
                     <Chart
-                      title="Vecteur émis"
+                      title={
+                        "Vecteur émis · norme " +
+                        Math.hypot(...f.messages[agent]).toFixed(3)
+                      }
                       values={f.messages[agent]}
                       bars
                       color="#a78bfa"
@@ -573,6 +638,20 @@ function App() {
                   </div>
                   <section>
                     <h3>Poids reçus · colonnes émettrices</h3>
+                    <p>Agent {agent + 1} · vecteur agrégé</p>
+                    <div className="line padded">
+                      {f.messages[agent].map((_: number, j: number) => (
+                        <code key={j}>
+                          {f.attention[agent]
+                            .reduce(
+                              (s: number, w: number, i: number) =>
+                                s + w * f.messages[i][j],
+                              0,
+                            )
+                            .toFixed(2)}
+                        </code>
+                      ))}
+                    </div>
                     <div className="scroll">
                       <table>
                         <tbody>

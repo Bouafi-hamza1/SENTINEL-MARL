@@ -37,6 +37,10 @@ def train(c, folder, notify=lambda row: None, resume=None):
         c.get("dim", 16),
         c.get("attention", False),
     ).to(dev)
+    if c.get("imitation") and not resume:
+        from research.training.imitation import initialize
+
+        initialize(model, c, dev)
     opt = torch.optim.Adam(model.parameters(), lr=c.get("lr", 0.0003))
     total = c.get("steps", 1024)
     step = episode = 0
@@ -92,7 +96,7 @@ def train(c, folder, notify=lambda row: None, resume=None):
                 end = terminal or any(trunc.values())
                 reward = next(iter(r.values()))
                 ret += reward
-                down += e.off.mean()
+                down += int(e.off.sum())
                 hit |= bool(e.bad[e.critical].any())
                 next_state = torch.tensor(
                     e.state(), device=dev, dtype=torch.float32
@@ -113,7 +117,7 @@ def train(c, folder, notify=lambda row: None, resume=None):
                 )
                 step += 1
                 if end:
-                    uptime = 1 - down / e.time
+                    uptime = 1 - down / (e.time * e.bad.size)
                     scores.append(
                         [
                             ret,

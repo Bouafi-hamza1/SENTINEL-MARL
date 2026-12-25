@@ -1,0 +1,15 @@
+base: 4
+sizes: [4,8]
+methods: [heuristic,comm]
+dimensions: []
+hosts: 5
+horizon: 32
+steps: 1024
+episodes: 20
+seeds: [7,11,17,23,31]
+validation: 5000000
+test: 8000000
+imitation: true
+tests:
+  pulse: {profile: pulse}
+  unseen_graph: {topology: ring}

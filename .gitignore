@@ -14,6 +14,9 @@ checkpoints/
 runs/
 *.log
 .ruff_cache/
-docs/validation/__*/
+docs/imitation/*/
 docs/validation/*/
 docs/validation/*.tmp
+docs/imitation/*.tmp
+docs/paired/__*/
+docs/paired/*/

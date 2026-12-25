@@ -1,0 +1,10 @@
+.git
+.env*
+**/__pycache__
+**/node_modules
+**/dist
+**/test-results
+results
+**/*.log
+docs/validation/*/
+docs/screenshots

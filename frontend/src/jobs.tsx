@@ -21,7 +21,8 @@ export function SelectRun({
       <option value="">Choisir une exécution</option>
       {list.map((j) => (
         <option key={j.id} value={j.id}>
-          {label[j.kind]} · {j.id.slice(0, 7)} · {label[j.status]}
+          {label[j.kind]} · {label[j.id] || j.id.slice(0, 7)} ·{" "}
+          {label[j.status]}
         </option>
       ))}
     </select>
@@ -56,6 +57,7 @@ export function Job({
     device: "cpu",
     attention: false,
     tensorboard: false,
+    imitation: false,
     resume: null,
   });
   const [exp, setExp] = useState<Row>({
@@ -127,9 +129,13 @@ export function Job({
               {field("dim", "Dimension", [4, 8, 16, 32])}
               {field("hidden", "Couche cachée", [32, 64, 128])}
               {field("device", "Calcul", ["cpu", "cuda"])}
-              {["attention", "tensorboard"].map((k) => (
+              {["attention", "tensorboard", "imitation"].map((k) => (
                 <label key={k}>
-                  {k === "attention" ? "Attention" : "TensorBoard"}
+                  {k === "attention"
+                    ? "Attention"
+                    : k === "imitation"
+                      ? "Imitation préalable"
+                      : "TensorBoard"}
                   <input
                     type="checkbox"
                     checked={cfg[k]}
@@ -150,13 +156,28 @@ export function Job({
                       setExp({
                         ...exp,
                         preset,
+                        methods:
+                          preset === "imitation"
+                            ? ["heuristic", "comm"]
+                            : preset === "paired"
+                              ? ["heuristic", "ppo", "mappo", "comm"]
+                              : ["random", "heuristic", "ppo", "mappo", "comm"],
                         ...(preset === "quick"
                           ? { seeds: [7], episodes: 2, sizes: [4], steps: 128 }
                           : {
                               seeds: [7, 11, 17, 23, 31],
-                              sizes: [2, 4, 8, 16],
-                              episodes: preset === "pilot" ? 5 : 100,
-                              steps: preset === "pilot" ? 1024 : 25600,
+                              sizes: ["paired", "validation"].includes(preset)
+                                ? [4]
+                                : preset === "imitation"
+                                  ? [4, 8]
+                                  : [2, 4, 8, 16],
+                              episodes:
+                                preset === "pilot"
+                                  ? 5
+                                  : preset === "imitation"
+                                    ? 20
+                                    : 100,
+                              steps: preset === "research" ? 25600 : 1024,
                             }),
                       });
                     }}
@@ -164,6 +185,9 @@ export function Job({
                     <option value="quick">Rapide</option>
                     <option value="pilot">Pilote</option>
                     <option value="research">Recherche</option>
+                    <option value="validation">Évaluation indépendante</option>
+                    <option value="imitation">Transfert avec imitation</option>
+                    <option value="paired">Comparaison avec imitation</option>
                   </select>
                 </label>
                 {experiment("episodes", "Épisodes")}
@@ -222,7 +246,7 @@ export function Job({
                 .filter((j) => j.checkpoint)
                 .map((j) => (
                   <option key={j.id} value={j.id}>
-                    Checkpoint {j.id.slice(0, 7)}
+                    Checkpoint {label[j.id] || j.id.slice(0, 7)}
                   </option>
                 ))}
             </select>
@@ -264,7 +288,7 @@ export function Job({
                 onClick={() => {
                   if (train) {
                     const { env, ...rest } = job.config;
-                    set(rest);
+                    set({ ...cfg, ...rest, resume: null });
                   } else {
                     const c = job.config;
                     setExp(
@@ -272,12 +296,16 @@ export function Job({
                         Object.keys(exp).map((k) => [
                           k,
                           k === "preset"
-                            ? c.tests
-                              ? c.horizon === 100
-                                ? "research"
-                                : "pilot"
-                              : "quick"
-                            : c[k],
+                            ? ["validation", "imitation", "paired"].includes(
+                                job.id,
+                              )
+                              ? job.id
+                              : c.tests
+                                ? c.horizon === 100
+                                  ? "research"
+                                  : "pilot"
+                                : "quick"
+                            : (c[k] ?? exp[k]),
                         ]),
                       ),
                     );
@@ -294,6 +322,7 @@ export function Job({
               )}
             </div>
             <progress
+              aria-label="Avancement"
               max={1}
               value={
                 s === "completed"
@@ -380,7 +409,11 @@ export function Job({
 }
 
 export function Compare({ data, scale }: { data: Row[]; scale: boolean }) {
-  const [filter, set] = useState(scale ? "transfer" : "reference"),
+  const [filter, set] = useState(
+      scale && data.some((r) => r.study === "transfer")
+        ? "transfer"
+        : "reference",
+    ),
     [method, pick] = useState(""),
     [size, choose] = useState(0);
   const rows = data.filter(
@@ -390,6 +423,10 @@ export function Compare({ data, scale }: { data: Row[]; scale: boolean }) {
       (!size || r.size === size),
   );
   const labels = rows.map((r) => r.method + " · " + r.size);
+  const conditions = [...new Set(data.map((x) => x.study))].filter(
+    (k) => !["transfer", "retrain"].includes(k),
+  );
+  const methods = [...new Set(data.map((x) => x.method))];
   return (
     <>
       <section>
@@ -480,6 +517,48 @@ export function Compare({ data, scale }: { data: Row[]; scale: boolean }) {
           </table>
         </div>
       </section>
+      {scale && (
+        <section>
+          <h3>Hôtes compromis par profil · part moyenne</h3>
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Condition</th>
+                  {methods.map((m) => (
+                    <th key={m}>{label[m]}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {conditions.map((k) => (
+                  <tr key={k}>
+                    <td>{label[k] || k}</td>
+                    {methods.map((m) => {
+                      const v = data.find(
+                        (x) => x.study === k && x.method === m,
+                      )?.compromised;
+                      return (
+                        <td
+                          key={m}
+                          style={{
+                            background:
+                              "rgba(248,113,113," +
+                              Math.min(0.65, (v || 0) * 1.6) +
+                              ")",
+                          }}
+                        >
+                          {pct(v)}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       {rows.length ? (
         <div className="grid2">
           {Object.entries(

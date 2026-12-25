@@ -24,7 +24,7 @@ def evaluate(env, seed, policy, mode="normal"):
         total += f["reward"]
         traffic += f.get("bytes", 0)
         compromised += e.bad.mean()
-        available += 1 - e.off.mean()
+        available += int((~e.off).sum())
         hit |= bool(e.bad[e.critical].any())
         for i, a in enumerate(f["actions"].values()):
             if 2 * e.h < a <= 3 * e.h:
@@ -32,7 +32,7 @@ def evaluate(env, seed, policy, mode="normal"):
                 false_iso += int(not e.bad[i * e.h + (a - 1) % e.h])
         if contained is None and not e.bad.any():
             contained = e.time
-    uptime = available / e.time
+    uptime = available / (e.time * e.bad.size)
     return dict(
         reward=total,
         compromised=compromised / e.time,
@@ -108,6 +108,8 @@ def benchmark(c, folder, notify=lambda row: None, checkpoint=None):
     torch.set_num_threads(1)
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
+    if (folder / "raw.csv").exists():
+        raise FileExistsError("Dossier déjà utilisé")
     splits = [set(range(s, s + c["episodes"])) for s in (c["validation"], c["test"])]
     train_ids = {seed * 100000 + i for seed in c["seeds"] for i in range(c["steps"])}
     if splits[0] & splits[1] or train_ids & (splits[0] | splits[1]):
@@ -137,6 +139,7 @@ def benchmark(c, folder, notify=lambda row: None, checkpoint=None):
         for seed in c["seeds"]:
             cfg = dict(
                 algorithm=alg,
+                imitation=c.get("imitation", False),
                 seed=seed,
                 steps=c["steps"],
                 hidden=c.get("hidden", 32),

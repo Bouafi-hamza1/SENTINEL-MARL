@@ -35,6 +35,10 @@ export const pct = (x: number) =>
     ? "—"
     : (100 * x).toLocaleString("fr", { maximumFractionDigits: 1 }) + " %";
 export const label: Row = {
+  paired: "Comparaison après imitation",
+  imitation: "Transfert après imitation",
+  pilot: "Pilote",
+  guided: "MAPPO-COMM + imitation",
   ppo: "PPO centralisé",
   mappo: "MAPPO",
   comm: "MAPPO-COMM",

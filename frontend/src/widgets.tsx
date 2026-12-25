@@ -189,9 +189,12 @@ export function fields(data: Row, set: (d: any) => void) {
 function Zone({ data: d }: { data: Row }) {
   return (
     <div className="zone">
-      <Handle type="target" position={d.reverse?Position.Right:Position.Left} />
-      <Handle id="top" type="target" position={Position.Top}/>
-      <Handle id="ring" type="target" position={Position.Left}/>
+      <Handle
+        type="target"
+        position={d.reverse ? Position.Right : Position.Left}
+      />
+      <Handle id="top" type="target" position={Position.Top} />
+      <Handle id="ring" type="target" position={Position.Left} />
       <div className="zone-title">
         <ShieldCheck size={17} />
         {d.name}
@@ -210,8 +213,11 @@ function Zone({ data: d }: { data: Row }) {
           </button>
         ))}
       </div>
-      <Handle type="source" position={d.reverse?Position.Left:Position.Right} />
-      <Handle id="down" type="source" position={Position.Bottom}/>
+      <Handle
+        type="source"
+        position={d.reverse ? Position.Left : Position.Right}
+      />
+      <Handle id="down" type="source" position={Position.Bottom} />
     </div>
   );
 }
@@ -280,7 +286,8 @@ export function Network({
       hosts: rows
         .slice(i * h, i * h + h)
         .filter((r: Row) => !filter || r.status === filter),
-      i,reverse:Math.floor(i/cols)%2===1,
+      i,
+      reverse: Math.floor(i / cols) % 2 === 1,
       select,
     },
   })).filter((v) => view < 0 || +v.id === view);
@@ -293,8 +300,10 @@ export function Network({
             id: "e" + i,
             source: String(i),
             target: String((i + 1) % n),
-            sourceHandle:(i+1)%cols===0&&i<n-1?'down':undefined,
-            targetHandle:i===n-1?'ring':(i+1)%cols===0?'top':undefined,
+            sourceHandle:
+              (i + 1) % cols === 0 && i < n - 1 ? "down" : undefined,
+            targetHandle:
+              i === n - 1 ? "ring" : (i + 1) % cols === 0 ? "top" : undefined,
             animated: !!f.messages,
             style: {
               stroke: f.messages ? "#a78bfa" : "#507492",

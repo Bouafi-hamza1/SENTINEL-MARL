@@ -1,0 +1,15 @@
+{
+  "algorithm": "comm",
+  "imitation": true,
+  "seed": 7,
+  "steps": 1024,
+  "hidden": 32,
+  "dim": 16,
+  "rollout": 128,
+  "epochs": 3,
+  "env": {
+    "subnets": 4,
+    "hosts": 5,
+    "horizon": 32
+  }
+}

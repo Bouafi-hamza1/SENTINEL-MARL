@@ -93,20 +93,42 @@ async def scheduler():
 def install_examples():
     """Install measured example runs once without replacing local work."""
     import shutil
-    for key in ["pilot","validation","comm","mappo","ppo"]:
-        study=key in ("pilot","validation")
-        source=Path("docs")/key if study else Path("docs/models")/key
-        meta=source/("manifest.json" if study else "config.json")
-        if not meta.exists() or sql("SELECT id FROM runs WHERE id=:key",key=key): continue
-        data=json.loads(meta.read_text())
-        files=["manifest.json","raw.csv","summary.json"] if study else ["latest.pt","metrics.jsonl","config.json"]
-        if not all((source/name).is_file() for name in files): continue
-        folder=root/key
+
+    for key in [
+        "pilot",
+        "validation",
+        "imitation",
+        "paired",
+        "comm",
+        "mappo",
+        "ppo",
+        "guided",
+    ]:
+        study = key in ("pilot", "validation", "imitation", "paired")
+        source = Path("docs") / key if study else Path("docs/models") / key
+        meta = source / ("manifest.json" if study else "config.json")
+        if not meta.exists() or sql("SELECT id FROM runs WHERE id=:key", key=key):
+            continue
+        data = json.loads(meta.read_text())
+        files = (
+            ["manifest.json", "raw.csv", "summary.json"]
+            if study
+            else ["latest.pt", "metrics.jsonl", "config.json"]
+        )
+        if not all((source / name).is_file() for name in files):
+            continue
+        folder = root / key
         folder.mkdir(exist_ok=True)
-        for name in files: shutil.copyfile(source/name,folder/name)
-        sql("INSERT INTO runs VALUES (:key,:kind,:cfg,'completed',:stamp,:detail)",key=key,kind="experiment" if study else "training",
-            cfg=json.dumps(data.get("config",data)),stamp=data.get("utc",meta.stat().st_mtime),
-            detail="Mesures CPU · "+key+" · horizon 32")
+        for name in files:
+            shutil.copyfile(source / name, folder / name)
+        sql(
+            "INSERT INTO runs VALUES (:key,:kind,:cfg,'completed',:stamp,:detail)",
+            key=key,
+            kind="experiment" if study else "training",
+            cfg=json.dumps(data.get("config", data)),
+            stamp=data.get("utc", meta.stat().st_mtime),
+            detail="Mesures CPU · " + key + " · horizon 32",
+        )
 
 
 @asynccontextmanager
@@ -116,7 +138,7 @@ async def lifespan(app):
         "CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY,kind TEXT,config TEXT,status TEXT,stamp REAL,detail TEXT)"
     )
     sql("PRAGMA user_version=1")
-    if root == Path("results/local"):
+    if root == Path("results/local") or os.environ.get("SENTINEL_EXAMPLES") == "1":
         install_examples()
     sql(
         "UPDATE runs SET status='failed',detail='Session interrompue' WHERE status IN ('running','paused','pausing','cancelling','active')"
@@ -177,10 +199,13 @@ class Training(Schema):
     device: Literal["cpu", "cuda"] = "cpu"
     resume: str | None = None
     tensorboard: bool = False
+    imitation: bool = False
 
 
 class Study(Schema):
-    preset: Literal["quick", "pilot", "research"] = "quick"
+    preset: Literal[
+        "quick", "pilot", "research", "imitation", "validation", "paired"
+    ] = "quick"
     methods: list[Literal["random", "heuristic", "ppo", "mappo", "comm"]] = Field(
         min_length=1, max_length=5
     )
@@ -198,6 +223,18 @@ def model_path(key):
     if not path.exists():
         raise HTTPException(409, "Checkpoint indisponible")
     return path
+
+
+@app.middleware("http")
+async def local_requests(request, call_next):
+    origin = request.headers.get("origin")
+    if (
+        request.method == "POST"
+        and origin
+        and origin.split("//")[-1] != request.headers.get("host")
+    ):
+        return Response("Origine refusée", status_code=403)
+    return await call_next(request)
 
 
 @app.get("/api/health")
@@ -228,7 +265,34 @@ def details(key: str):
             ]
     if (folder / "summary.json").exists():
         row["summary"] = json.loads((folder / "summary.json").read_text())
+    if "summary" in row:
+        row["seeds"] = sorted(row["config"]["seeds"])
     return row
+
+
+@app.get("/api/results/{key}/{seed}")
+def by_seed(key: str, seed: int):
+    import csv
+    from research.evaluation.benchmark import summarize
+
+    lookup(key)
+    path = root / key / "raw.csv"
+    if not path.exists():
+        raise HTTPException(404, "Résultats absents")
+    with path.open() as f:
+        data = [
+            {
+                k: v
+                if k in ("method", "study", "model")
+                else json.loads(v)
+                if v
+                else None
+                for k, v in row.items()
+            }
+            for row in csv.DictReader(f)
+            if row["seed"] == str(seed) or row["method"] in ("heuristic", "random")
+        ]
+    return summarize(data)
 
 
 def append(key, frame):
@@ -251,7 +315,11 @@ def simulation(c: Simulation):
             del sessions[abandoned]
             status(abandoned, "completed")
         episode = Episode(c.env.model_dump(), c.seed, policy, c.mode)
-        key = create("simulation", c.model_dump(), "active")
+        key = create(
+            "simulation",
+            dict(**c.model_dump(), spec=getattr(policy, "spec", None)),
+            "active",
+        )
         sessions[key] = episode
         append(key, episode.frames[0])
         return details(key)
@@ -285,9 +353,14 @@ def replay(key: str):
 def training(c: Training):
     if min(c.env.weights) < 0:
         raise HTTPException(422, "Poids négatif")
+    cfg = c.model_dump()
     if c.resume:
         model_path(c.resume)
-    return {"id": create("training", c.model_dump(), "queued")}
+        previous = lookup(c.resume)["config"]
+        if c.steps <= previous["steps"] and lookup(c.resume)["status"] == "completed":
+            raise HTTPException(409, "Augmentez le nombre total de pas pour reprendre")
+        cfg = {**previous, "resume": c.resume, "steps": c.steps, "device": c.device}
+    return {"id": create("training", cfg, "queued")}
 
 
 @app.post("/api/experiments")
@@ -298,6 +371,8 @@ def study(c: Study):
         raise HTTPException(422, "Doublons interdits")
     settings = config(f"configs/evaluation/{c.preset}.yaml")
     settings.update(c.model_dump(exclude={"preset"}))
+    if 4 not in settings["sizes"]:
+        settings["base"] = settings["sizes"][0]
     if c.checkpoint:
         model_path(c.checkpoint)
         original = lookup(c.checkpoint)["config"]
@@ -452,7 +527,7 @@ def export(key: str, fmt: Literal["csv", "json", "pdf", "pt"]):
 
 @app.get("/api/pilot")
 def pilot():
-    path=Path("docs/pilot/summary.json")
+    path = Path("docs/pilot/summary.json")
     return json.loads(path.read_text()) if path.exists() else []
 
 

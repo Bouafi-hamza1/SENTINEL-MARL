@@ -1,0 +1,37 @@
+{
+  "config": {
+    "base": 4,
+    "sizes": [
+      4
+    ],
+    "methods": [
+      "random",
+      "heuristic",
+      "ppo",
+      "mappo",
+      "comm"
+    ],
+    "dimensions": [],
+    "hosts": 5,
+    "horizon": 32,
+    "steps": 1024,
+    "episodes": 100,
+    "seeds": [
+      7,
+      11,
+      17,
+      23,
+      31
+    ],
+    "validation": 5000000,
+    "test": 7000000,
+    "tests": {}
+  },
+  "hash": "2ec712c26e632abbf05cdd0fb18d3bc627d6795b9f3b40835ca5aa883c50cf79",
+  "git": "1eac1258e4f74b886fd814e4adf3d63a69531536",
+  "utc": 1798214707.3039267,
+  "host": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "torch": "2.16.0+cpu",
+  "numpy": "2.5.5",
+  "python": "3.12.16"
+}

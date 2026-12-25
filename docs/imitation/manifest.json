@@ -1,0 +1,43 @@
+{
+  "config": {
+    "base": 4,
+    "sizes": [
+      4,
+      8
+    ],
+    "methods": [
+      "heuristic",
+      "comm"
+    ],
+    "dimensions": [],
+    "hosts": 5,
+    "horizon": 32,
+    "steps": 1024,
+    "episodes": 20,
+    "seeds": [
+      7,
+      11,
+      17,
+      23,
+      31
+    ],
+    "validation": 5000000,
+    "test": 8000000,
+    "imitation": true,
+    "tests": {
+      "pulse": {
+        "profile": "pulse"
+      },
+      "unseen_graph": {
+        "topology": "ring"
+      }
+    }
+  },
+  "hash": "59289647c40101d2ba175fa19ff28e877f7b0ef3f5032751cb5204dd69871357",
+  "git": "b6de71b6debc79f32e0bb39bbc9d1eeb6c49f517",
+  "utc": 1798214877.099798,
+  "host": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "torch": "2.16.0+cpu",
+  "numpy": "2.5.5",
+  "python": "3.12.16"
+}
