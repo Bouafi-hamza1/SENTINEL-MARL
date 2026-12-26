@@ -19,6 +19,12 @@ Prérequis vérifiés avec Python 3.12, uv, Node 24 et PowerShell. Depuis la rac
 
 Ouvrir [la console locale](http://127.0.0.1:8000). L’application fonctionne sur CPU sans clé API. Pour quitter, terminer les travaux actifs puis lancer `.\scripts\stop.ps1`. Le script `.\scripts\test.ps1` vérifie le moteur et le client. Les instructions [d’installation](docs/INSTALLATION.md) couvrent aussi Docker Compose et le mode de développement.
 
+## Simulation guidée pour débuter
+
+Après le démarrage, ouvrir [la vue guidée](http://127.0.0.1:8000/simple.html). Le modèle MAPPO-COMM avec imitation contrôle deux services de trois machines. Cliquer sur Premier pas, puis sur État réel pour comparer les alertes et les compromissions. Les trois scénarios sont sélectionnés à des fins pédagogiques. Les critères de réussite restent ceux du projet. Le bouton Mode avancé donne accès aux expériences.
+
+![Deux machines compromises et une seule alerte](docs/screenshots/guide.png)
+
 ## Première expérience
 
 1. Aller dans **Réseau en direct**. Choisir quatre zones de cinq machines, un horizon de 32 pas et la graine 9000000.
@@ -53,3 +59,4 @@ Les politiques apprises sont moyennées sur cinq graines. Les différences appar
 | results/local | Journaux et modèles produits sur ce poste, hors Git |
 
 Consulter [l’architecture](docs/ARCHITECTURE.md), [le guide utilisateur](docs/USER_GUIDE.md), [les questions de soutenance](docs/QUESTIONS_JURY.md) et [l’état des validations](PROJECT_STATUS.md).
+

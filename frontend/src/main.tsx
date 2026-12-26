@@ -428,7 +428,7 @@ function App() {
           <button aria-label="Menu" onClick={() => collapse(!closed)}>
             <Menu />
           </button>
-          Sentinel <ChevronRight />
+          <a href="/simple.html">Simulation guidée</a> <ChevronRight />
           {pages[page]}
           <span className={online ? "ok" : "risk"}>
             ● {online ? "Connecté" : "Hors ligne"}
@@ -854,3 +854,4 @@ createRoot(document.getElementById("root")!).render(
     </HashRouter>
   </QueryClientProvider>,
 );
+

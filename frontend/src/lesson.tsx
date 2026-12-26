@@ -1,0 +1,611 @@
+import { useEffect, useState, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ShieldCheck,
+  ArrowRight,
+  ArrowLeft,
+  RotateCcw,
+  Play,
+  Pause,
+  MessageCircle,
+  Check,
+  X,
+  ShieldAlert,
+  Unplug,
+  Wrench,
+  Eye,
+  EyeOff,
+  Bell,
+  BookOpen,
+  ArrowUpRight,
+  HelpCircle,
+  ChevronDown,
+  Activity,
+} from "lucide-react";
+import { api, action, Row } from "./data";
+import "@fontsource-variable/inter";
+import "./lesson.css";
+
+const titles = ["Bureaux", "Finance"];
+const names = [
+  "Poste 1",
+  "Poste 2",
+  "Serveur A",
+  "Poste 3",
+  "Poste 4",
+  "Serveur B",
+];
+const lessons = [
+  { title: "Isoler et réparer", seed: 38, spread: 0.48, noise: 0, horizon: 8 },
+  {
+    title: "Entre deux services",
+    seed: 12,
+    spread: 0.38,
+    noise: 0,
+    horizon: 12,
+  },
+  {
+    title: "Les fausses alertes",
+    seed: 42,
+    spread: 0.12,
+    noise: 0.2,
+    horizon: 12,
+  },
+];
+const labels = {
+  ok: "Sain",
+  bad: "Compromis",
+  blocked: "Isolé",
+  repair: "Réparation",
+  unknown: "Sans alerte",
+  alert: "Alerte",
+};
+const icons = {
+  ok: Check,
+  bad: ShieldAlert,
+  blocked: Unplug,
+  repair: Wrench,
+  unknown: EyeOff,
+  alert: Bell,
+};
+function status(f: Row, i: number, local: boolean) {
+  const [bad, off, busy] = f.state[i];
+  return busy
+    ? "repair"
+    : off
+      ? "blocked"
+      : local
+        ? f.alerts[i]
+          ? "alert"
+          : "unknown"
+        : bad
+          ? "bad"
+          : "ok";
+}
+function choice(f: Row, z: number) {
+  const a = f.actions?.["zone_" + z] || 0;
+  return a
+    ? action(a, 3).split(" · ")[0] + " · " + names[3 * z + ((a - 1) % 3)]
+    : "Attendre";
+}
+function count(f: Row, index: number) {
+  return f.state.filter((x: number[]) => x[index]).length;
+}
+function affected(f: Row, prev: Row, i: number) {
+  return prev && f.state[i].join() !== prev.state[i].join();
+}
+function explain(f: Row, p: Row, frames: Row[], end: boolean, local: boolean) {
+  if (local)
+    return [
+      "Ce que les agents observent",
+      "Chaque agent voit les signaux de son service et reçoit un message de son voisin. Une alerte peut être fausse. Une machine sans alerte peut aussi être compromise.",
+    ];
+  const ids = names.map((_, i) => i);
+  if (!p)
+    return [
+      "Une machine est compromise",
+      names[f.state.findIndex((x: number[]) => x[0])] +
+        " est en rouge. Les agents n’ont encore reçu aucune alerte. Avance d’un pas pour voir si le problème se propage.",
+    ];
+  if (end) {
+    const uptime =
+      1 - frames.slice(1).reduce((s, t) => s + count(t, 1), 0) / (6 * f.t);
+    const critical = frames.some((t) =>
+      t.state.some((x: number[]) => x[0] && x[3]),
+    );
+    const clean = count(f, 0) === 0;
+    return [
+      clean ? "Le réseau est assaini" : "Il reste des machines compromises",
+      "Disponibilité moyenne " +
+        (100 * uptime).toFixed(1).replace(".", ",") +
+        " %. " +
+        (critical
+          ? "Un serveur critique a été touché. "
+          : "Aucun serveur critique touché. ") +
+        (critical || !clean || uptime < 0.95
+          ? "Objectif incomplet. Il faut aussi garder au moins 95 % de disponibilité et éviter toute compromission des serveurs."
+          : "Les trois critères de réussite sont remplis."),
+    ];
+  }
+  const news = ids.filter((i) => f.state[i][0] && !p.state[i][0]);
+  const fixed = ids.filter((i) => !f.state[i][0] && p.state[i][0]);
+  const isolated = ids.filter((i) => f.state[i][1] && !p.state[i][1]);
+  const online = ids.filter((i) => !f.state[i][1] && p.state[i][1]);
+  const repair = ids.filter((i) => f.state[i][2] && !p.state[i][2]);
+  const list = (arr: number[]) => arr.map((i) => names[i]).join(" et ");
+  if (news.length)
+    return [
+      "Le problème se propage",
+      list(news) +
+        (news.length > 1
+          ? " sont maintenant compromis. "
+          : " est maintenant compromis. ") +
+        (news.some((i) => p.state[i === 2 ? 3 : 2]?.[0] && (i === 2 || i === 3))
+          ? "L’incident a traversé la liaison entre les deux services."
+          : "Les agents ne voient que les alertes. Regarde les petites cloches au-dessus des machines."),
+    ];
+  if (isolated.length)
+    return [
+      "L’agent coupe la connexion",
+      list(isolated) +
+        (isolated.length > 1 ? " sont isolés. " : " est isolé. ") +
+        (isolated.some((i) => !f.state[i][0])
+          ? "Une machine saine a été isolée. C’est le coût d’une fausse alerte."
+          : "La propagation est bloquée sur ces connexions. La machine reste compromise jusqu’à sa réparation."),
+    ];
+  if (fixed.length)
+    return [
+      "La réparation est terminée",
+      list(fixed) +
+        (fixed.length > 1 ? " sont nettoyés. " : " est nettoyé. ") +
+        "Il faut encore rétablir la connexion pour remettre le service en ligne.",
+    ];
+  if (repair.length)
+    return [
+      "La réparation commence",
+      list(repair) +
+        " reste hors ligne pendant la restauration. La réparation dure deux étapes, celle-ci comprise.",
+    ];
+  if (online.length)
+    return [
+      "Retour en ligne",
+      list(online) +
+        (online.length > 1 ? " sont reconnectés. " : " est reconnecté. ") +
+        (count(f, 0)
+          ? "Il reste une menace sur le réseau."
+          : "Les utilisateurs peuvent à nouveau travailler sur cette machine."),
+    ];
+  return [
+    count(f, 0)
+      ? "Les agents observent le réseau"
+      : "Aucune compromission en cours",
+    "Décision des Bureaux : " +
+      choice(f, 0) +
+      ". Décision de la Finance : " +
+      choice(f, 1) +
+      ". Les alertes affichées serviront à la prochaine décision.",
+  ];
+}
+
+function App() {
+  const [lesson, setLesson] = useState(0),
+    [frames, store] = useState<Row[]>([]),
+    [index, go] = useState(0);
+  const [playing, play] = useState(false),
+    [local, view] = useState(false),
+    [selected, select] = useState(-1),
+    [speed, pace] = useState(3500);
+  const [error, fail] = useState(""),
+    [busy, wait] = useState(false),
+    [help, show] = useState(false);
+  const id = useRef(""),
+    version = useRef(0),
+    pending = useRef(false);
+  const l = lessons[lesson],
+    f = frames[index],
+    p = frames[index - 1],
+    end = index === l.horizon;
+  async function reset(n: number) {
+    const rev = ++version.current;
+    pending.current = false;
+    play(false);
+    go(0);
+    select(-1);
+    view(false);
+    setLesson(n);
+    fail("");
+    store([]);
+    wait(true);
+    const { title, seed, ...cfg } = lessons[n];
+    try {
+      const sim = await api("simulations", {
+        seed,
+        env: { subnets: 2, hosts: 3, ...cfg },
+        policy: "guided",
+      });
+      if (rev === version.current) {
+        id.current = sim.id;
+        store(sim.frames);
+      }
+    } catch {
+      if (rev === version.current)
+        fail(
+          "Le serveur ou le modèle guidé est indisponible. Relance le serveur puis réessaie.",
+        );
+    } finally {
+      if (rev === version.current) wait(false);
+    }
+  }
+  async function next() {
+    if (!f || pending.current || end) return;
+    select(-1);
+    if (index < frames.length - 1) {
+      go(index + 1);
+      return;
+    }
+    const rev = version.current;
+    pending.current = true;
+    wait(true);
+    try {
+      const frame = await api("simulations/" + id.current + "/step", {});
+      if (rev === version.current) {
+        store([...frames, frame]);
+        go(index + 1);
+      }
+    } catch {
+      if (rev === version.current) {
+        play(false);
+        fail(
+          "L’épisode a été interrompu. Recommence pour retrouver le même scénario.",
+        );
+      }
+    } finally {
+      if (rev === version.current) {
+        pending.current = false;
+        wait(false);
+      }
+    }
+  }
+  function jump(n: number) {
+    play(false);
+    select(-1);
+    go(n);
+  }
+  useEffect(() => {
+    void reset(0);
+  }, []);
+  useEffect(() => {
+    if (end) play(false);
+    if (!playing || busy || end) return;
+    const h = setTimeout(next, speed);
+    return () => clearTimeout(h);
+  }, [playing, index, speed, busy, end]);
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.target instanceof HTMLSelectElement ||
+        e.target instanceof HTMLInputElement
+      )
+        return;
+      if (e.key === "Escape") {
+        select(-1);
+        show(false);
+      }
+      if (!busy && e.key === "ArrowRight") {
+        play(false);
+        void next();
+      }
+      if (!busy && e.key === "ArrowLeft") jump(Math.max(0, index - 1));
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  const [title, description] = f
+    ? explain(f, p, frames, end, local)
+    : ["Préparation du réseau", "Chargement des poids du modèle entraîné…"];
+  function host(i: number) {
+    const state = status(f, i, local),
+      Icon = icons[state],
+      server = f.state[i][3];
+    const info = labels[state];
+    return (
+      <button
+        key={i}
+        className={
+          "host " + state + (affected(f, p, i) && !local ? " changed" : "")
+        }
+        onClick={() => {
+          play(false);
+          select(i);
+        }}
+        aria-label={names[i] + " · " + info}
+      >
+        <div className="device">
+          {f.alerts[i] === 1 && <Bell aria-label="Alerte" className="bell" />}
+          <svg viewBox="0 0 120 96" aria-hidden="true">
+            {server ? (
+              <>
+                <rect
+                  x="21"
+                  y="6"
+                  width="78"
+                  height="82"
+                  rx="10"
+                  fill="currentColor"
+                />
+                {[13, 39, 65].map((y) => (
+                  <g key={y}>
+                    <rect
+                      x="27"
+                      y={y}
+                      width="66"
+                      height="18"
+                      rx="4"
+                      fill="white"
+                    />
+                    <circle cx="36" cy={y + 9} r="3" fill="currentColor" />
+                    <path
+                      d={"M48 " + (y + 9) + "h36"}
+                      stroke="currentColor"
+                      strokeWidth="3"
+                    />
+                  </g>
+                ))}
+              </>
+            ) : (
+              <>
+                <path d="M52 66h16l3 16h11v6H38v-6h11z" fill="currentColor" />
+                <rect
+                  x="4"
+                  y="8"
+                  width="112"
+                  height="64"
+                  rx="9"
+                  fill="currentColor"
+                />
+                <rect
+                  x="10"
+                  y="14"
+                  width="100"
+                  height="50"
+                  rx="4"
+                  fill="white"
+                />
+                <circle cx="60" cy="39" r="19" fill="currentColor" />
+                <Icon
+                  x="48"
+                  y="27"
+                  width="24"
+                  height="24"
+                  color="white"
+                  strokeWidth="2.6"
+                />
+              </>
+            )}
+          </svg>
+        </div>
+        <b>{names[i]}</b>
+        <span>
+          <Icon size={14} />
+          {info}
+        </span>
+      </button>
+    );
+  }
+  const s = selected >= 0 && f ? f.state[selected] : null;
+  return (
+    <>
+      <header>
+        <div>
+          <ShieldCheck size={29} />
+          Sentinel <em>Simulation guidée</em>
+        </div>
+        <a href="/#/0">
+          Mode avancé <ArrowUpRight size={17} />
+        </a>
+      </header>
+      <main>
+        <div className="heading">
+          <h1>Défends le réseau</h1>
+          <label>
+            Scénario{" "}
+            <select value={lesson} onChange={(e) => reset(+e.target.value)}>
+              {lessons.map((x, i) => (
+                <option key={i} value={i}>
+                  {i + 1}. {x.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {error ? (
+          <div role="alert">
+            {error} <button onClick={() => reset(lesson)}>Recommencer</button>
+          </div>
+        ) : (
+          <>
+            <div className="board">
+              <div className="tools">
+                <button
+                  className="eye"
+                  onClick={() => {
+                    view(!local);
+                    select(-1);
+                    play(false);
+                  }}
+                >
+                  {local ? <EyeOff /> : <Eye />}
+                  {local ? "Alertes des agents" : "État réel"}
+                  <ChevronDown size={14} />
+                </button>
+                {f && (
+                  <div className="metrics">
+                    {local ? (
+                      <span>{f.alerts.filter(Boolean).length} alerte(s)</span>
+                    ) : (
+                      <>
+                        <span className="red">{count(f, 0)} compromis</span>
+                        <span>{6 - count(f, 1)} / 6 en ligne</span>
+                      </>
+                    )}
+                    <button
+                      title="Comprendre les symboles"
+                      onClick={() => {
+                        show(!help);
+                        play(false);
+                      }}
+                    >
+                      <HelpCircle />
+                    </button>
+                  </div>
+                )}
+              </div>
+              {help && (
+                <div className="help">
+                  <button onClick={() => show(false)}>
+                    <X />
+                  </button>
+                  <b>Comment lire la carte ?</b>
+                  <p>
+                    Chaque service a deux ordinateurs et un serveur critique. La
+                    cloche orange indique un signal reçu par l’agent. Le rouge
+                    signale une vraie compromission. Une machine isolée peut
+                    rester compromise.
+                  </p>
+                  <p>
+                    Chaque agent peut agir une fois par étape. Les pointillés
+                    bleus représentent les messages appris entre les deux
+                    agents. Clique sur une machine pour l’examiner.
+                  </p>
+                </div>
+              )}
+              {f ? (
+                <div className="rooms">
+                  {[0, 1].map((z) => (
+                    <article key={z}>
+                      <div className="zone">
+                        <div>
+                          <ShieldCheck /> Agent {z + 1}
+                        </div>
+                        <h2>{titles[z]}</h2>
+                      </div>
+                      <div className="devices">
+                        {[0, 1, 2].map((j) => host(z * 3 + j))}
+                      </div>
+                      <div className="decision">
+                        <Activity />{" "}
+                        {index
+                          ? "Décision : " + choice(f, z)
+                          : "En attente du premier signal"}
+                      </div>
+                    </article>
+                  ))}
+                  <div
+                    className={"link " + (f.messages ? "sent" : "")}
+                    title="Échange entre les agents"
+                  >
+                    <MessageCircle size={20} />
+                  </div>
+                </div>
+              ) : (
+                <div className="loading">Connexion au simulateur…</div>
+              )}
+              {s && (
+                <div className="detail">
+                  <button onClick={() => select(-1)} aria-label="Fermer">
+                    <X />
+                  </button>
+                  <strong>
+                    {names[selected]} · {titles[Math.floor(selected / 3)]}
+                  </strong>
+                  <p>
+                    {s[3] ? "Serveur critique" : "Ordinateur"} ·{" "}
+                    {s[1] ? "Hors ligne" : "En ligne"} ·{" "}
+                    {f.alerts[selected] ? "Alerte reçue" : "Aucune alerte"}
+                    {!local && (s[0] ? " · Compromis" : " · Sain")}
+                    {s[2] ? " · Réparation en cours" : ""}
+                  </p>
+                </div>
+              )}
+            </div>
+            <div className="lesson" aria-live="polite">
+              <BookOpen />
+              <div>
+                <strong>{title}</strong>
+                <p>{description}</p>
+              </div>
+            </div>
+            <div className="controls">
+              <div className="timeline">
+                <b>
+                  Étape {index} / {l.horizon}
+                </b>
+                <input
+                  type="range"
+                  aria-label="Étapes déjà observées"
+                  min="0"
+                  max={l.horizon}
+                  value={index}
+                  disabled={busy}
+                  onChange={(e) =>
+                    jump(Math.min(+e.target.value, frames.length - 1))
+                  }
+                />
+                <button onClick={() => reset(lesson)} title="Recommencer">
+                  <RotateCcw />
+                  Recommencer
+                </button>
+              </div>
+              <div className="buttons">
+                <button
+                  disabled={!index || busy}
+                  onClick={() => jump(index - 1)}
+                >
+                  <ArrowLeft />
+                  Précédent
+                </button>
+                <button
+                  className="auto"
+                  disabled={!f || end}
+                  onClick={() => {
+                    select(-1);
+                    play(!playing);
+                  }}
+                >
+                  {playing ? <Pause /> : <Play />}
+                  {playing ? "Pause" : "Lecture auto"}
+                </button>
+                <select
+                  aria-label="Vitesse"
+                  value={speed}
+                  onChange={(e) => pace(+e.target.value)}
+                >
+                  <option value={5000}>Lente</option>
+                  <option value={3500}>Normale</option>
+                  <option value={1300}>Rapide</option>
+                </select>
+                <button
+                  disabled={busy}
+                  className="primary"
+                  onClick={() => {
+                    play(false);
+                    if (end) reset((lesson + 1) % 3);
+                    else next();
+                  }}
+                >
+                  {end ? "Autre scénario" : index ? "Suivant" : "Premier pas"}
+                  <ArrowRight />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+        <footer>
+          Simulation locale · MAPPO-COMM avec imitation · Graine {l.seed} ·{" "}
+          <a href="/#/3">Entraînement</a>
+        </footer>
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
