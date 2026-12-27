@@ -10,6 +10,10 @@ try {
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Premier pas");
   await p.getByText("Étape 1 / 8").waitFor();
+  assert.equal(await p.locator(".strike").count(), 1);
+  assert.match(await p.locator(".signal").innerText(), /Poste 2 → Poste 1/);
+  await click("Cinéma");
+  await click("Quitter le cinéma");
   for (const mode of ["Manuel", "Coopératif", "Humain vs IA"]) {
     await click(mode);
     await p.locator(".planned").first().waitFor();
@@ -45,6 +49,12 @@ try {
   console.log(await p.locator(".scores").innerText());
   await p.locator("summary").click();
   assert.equal(await p.locator("details p").count(), 8);
+  await click("Revoir le film");
+  await p.getByText("Étape 0 / 8").waitFor();
+  await click("Pause");
+  assert.ok(await p.locator(".eye").isEnabled());
+  assert.equal(await p.locator(".theater").count(), 1);
+  assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
 } finally {
   await browser.close();
 }

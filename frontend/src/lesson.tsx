@@ -26,6 +26,9 @@ import { Bot, Gamepad2, Users, Trophy } from "lucide-react";
 import { api, action, actions, Row, pct } from "./data";
 import "@fontsource-variable/inter";
 import "./lesson.css";
+import "./arena.css";
+import { Rig, Signal, Circuit, events } from "./stage";
+import { Clapperboard } from "lucide-react";
 
 const titles = ["Bureaux", "Finance"];
 const names = [
@@ -92,11 +95,9 @@ function choice(f: Row, z: number) {
 function count(f: Row, index: number) {
   return f.state.filter((x: number[]) => x[index]).length;
 }
-function affected(f: Row, prev: Row, i: number) {
-  return prev && f.state[i].join() !== prev.state[i].join();
-}
+
 function explain(f: Row, p: Row, frames: Row[], end: boolean, local: boolean) {
-  if (local)
+  if (local && !end)
     return [
       "Ce que les agents observent",
       "Chaque agent voit les signaux de son service et reçoit un message de son voisin. Une alerte peut être fausse. Une machine sans alerte peut aussi être compromise.",
@@ -306,7 +307,10 @@ function App() {
     p = frames[index - 1],
     end = index === l.horizon;
   const live = !end && index === frames.length - 1;
-  const locked = mode === "duel" && !end;
+  const complete = frames.length === l.horizon + 1;
+  const locked = mode === "duel" && !complete;
+  const [cinema, screen] = useState(false);
+  const event = f ? events(f, p, local, names) : null;
   async function reset(n: number, control: Mode = mode) {
     setMode(control);
     pick([0, 0]);
@@ -382,7 +386,7 @@ function App() {
   function jump(n: number) {
     play(false);
     select(-1);
-    if (mode === "duel") view(n !== l.horizon);
+    if (locked) view(true);
     go(n);
   }
   useEffect(() => {
@@ -428,11 +432,14 @@ function App() {
       Icon = icons[state],
       server = f.state[i][3];
     const info = labels[state];
+    const order = picks[Math.floor(i / 3)];
     return (
       <button
         key={i}
         className={
-          "host " + state + (affected(f, p, i) && !local ? " changed" : "")
+          "host " +
+          state +
+          (live && order > 0 && (order - 1) % 3 === i % 3 ? " chosen" : "")
         }
         onClick={() => {
           play(false);
@@ -440,69 +447,22 @@ function App() {
         }}
         aria-label={names[i] + " · " + info}
       >
-        <div className="device">
+        <div className="device" key={index + "-" + local}>
+          <div
+            key={index + "-" + local}
+            className={
+              "effect " +
+              (event?.hits.some((h) => h.to === i)
+                ? "impact"
+                : event?.orders.some((o) => o.i === i)
+                  ? "defend"
+                  : event?.targets.includes(i)
+                    ? "detected"
+                    : "")
+            }
+          />
           {f.alerts[i] === 1 && <Bell aria-label="Alerte" className="bell" />}
-          <svg viewBox="0 0 120 96" aria-hidden="true">
-            {server ? (
-              <>
-                <rect
-                  x="21"
-                  y="6"
-                  width="78"
-                  height="82"
-                  rx="10"
-                  fill="currentColor"
-                />
-                {[13, 39, 65].map((y) => (
-                  <g key={y}>
-                    <rect
-                      x="27"
-                      y={y}
-                      width="66"
-                      height="18"
-                      rx="4"
-                      fill="white"
-                    />
-                    <circle cx="36" cy={y + 9} r="3" fill="currentColor" />
-                    <path
-                      d={"M48 " + (y + 9) + "h36"}
-                      stroke="currentColor"
-                      strokeWidth="3"
-                    />
-                  </g>
-                ))}
-              </>
-            ) : (
-              <>
-                <path d="M52 66h16l3 16h11v6H38v-6h11z" fill="currentColor" />
-                <rect
-                  x="4"
-                  y="8"
-                  width="112"
-                  height="64"
-                  rx="9"
-                  fill="currentColor"
-                />
-                <rect
-                  x="10"
-                  y="14"
-                  width="100"
-                  height="50"
-                  rx="4"
-                  fill="white"
-                />
-                <circle cx="60" cy="39" r="19" fill="currentColor" />
-                <Icon
-                  x="48"
-                  y="27"
-                  width="24"
-                  height="24"
-                  color="white"
-                  strokeWidth="2.6"
-                />
-              </>
-            )}
-          </svg>
+          <Rig server={!!server} state={state} />
         </div>
         <b>{names[i]}</b>
         <span>
@@ -518,13 +478,26 @@ function App() {
       <header>
         <div>
           <ShieldCheck size={29} />
-          Sentinel <em>Simulation guidée</em>
+          Sentinel <em>Cyberdéfense</em>
         </div>
+        <button
+          className="cinema"
+          aria-pressed={cinema}
+          onClick={() => screen(!cinema)}
+        >
+          <Clapperboard />
+          {cinema ? "Quitter le cinéma" : "Cinéma"}
+        </button>
         <a href="/#/0">
           Mode avancé <ArrowUpRight size={17} />
         </a>
       </header>
-      <main>
+      <main className={cinema ? "theater" : ""}>
+        {cinema && (
+          <div className="slate">
+            <span>{modes.find((m) => m.id === mode)?.label}</span> {l.title}
+          </div>
+        )}
         <div className="heading">
           <h1>Défends le réseau</h1>
           <label>
@@ -620,6 +593,13 @@ function App() {
               )}
               {f ? (
                 <div className="rooms">
+                  {event && (
+                    <Circuit
+                      key={index + "-" + local}
+                      event={event}
+                      frame={f}
+                    />
+                  )}
                   {[0, 1].map((z) => (
                     <article key={z}>
                       <div className="zone">
@@ -661,6 +641,7 @@ function App() {
                     </article>
                   ))}
                   <div
+                    hidden={!f.messages}
                     className={"link " + (f.messages ? "sent" : "")}
                     title="Échange entre les agents"
                   >
@@ -669,6 +650,9 @@ function App() {
                 </div>
               ) : (
                 <div className="loading">Connexion au simulateur…</div>
+              )}
+              {event && (
+                <Signal key={index + "-" + local} event={event} t={index} />
               )}
               {s && (
                 <div className="detail">
@@ -758,18 +742,28 @@ function App() {
                   <ArrowLeft />
                   Précédent
                 </button>
-                {mode === "auto" ? (
+                {mode === "auto" || complete ? (
                   <>
                     <button
                       className="auto"
-                      disabled={!f || end}
+                      disabled={!f}
                       onClick={() => {
                         select(-1);
+                        if (end) {
+                          view(false);
+                          screen(true);
+                          window.scrollTo(0, 0);
+                          go(0);
+                        }
                         play(!playing);
                       }}
                     >
-                      {playing ? <Pause /> : <Play />}
-                      {playing ? "Pause" : "Lecture auto"}
+                      {playing ? <Pause /> : end ? <Clapperboard /> : <Play />}
+                      {playing
+                        ? "Pause"
+                        : end
+                          ? "Revoir le film"
+                          : "Lecture auto"}
                     </button>
                     <select
                       aria-label="Vitesse"
