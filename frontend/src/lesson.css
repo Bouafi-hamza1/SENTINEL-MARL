@@ -617,3 +617,122 @@ footer {
     transition: none !important;
   }
 }
+
+.modes,
+.scores {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.modes button {
+  justify-content: center;
+  padding: 10px 4px;
+}
+.modes [aria-pressed="true"],
+.modes [aria-pressed="true"]:hover {
+  background: #174db8;
+  color: white;
+  border-color: #174db8;
+}
+.hint {
+  font-size: 14px;
+  color: #425776;
+  margin: 10px 0 14px;
+}
+.planned,
+.duel h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.planned {
+  padding: 6px 16px;
+  min-height: 42px;
+  background: #e6f1ff;
+  color: #144495;
+  font-weight: 650;
+  font-size: 14px;
+  justify-content: space-between;
+}
+.planned button {
+  padding: 3px;
+}
+.orders {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.detail .orders button {
+  background: white;
+  color: #153a70;
+  padding: 10px 2px;
+  justify-content: center;
+  font-size: 14px;
+}
+.detail .orders button:hover:not(:disabled) {
+  background: #b8e7ff;
+}
+.orders small {
+  grid-column: 1/-1;
+  line-height: 1.5;
+  margin-top: 6px;
+}
+.duel {
+  background: #112d54;
+  color: white;
+  padding: 18px;
+  border-radius: 16px;
+  margin-top: 14px;
+}
+.duel h2 {
+  margin: 0 0 12px;
+  color: #ffda82;
+}
+.scores {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 10px;
+}
+.scores div {
+  background: #203f68;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14px;
+}
+.scores strong {
+  font-size: 18px;
+}
+.scores p {
+  margin: 6px 0;
+}
+.duel summary {
+  cursor: pointer;
+  margin-top: 12px;
+  font-weight: 650;
+}
+.duel details p {
+  border-top: 1px solid #547197;
+  padding-top: 10px;
+}
+@media (max-width: 700px) {
+  .modes,
+  .orders {
+    grid-template-columns: 1fr 1fr;
+  }
+  .modes button {
+    font-size: 13px;
+  }
+  .scores {
+    grid-template-columns: 1fr;
+  }
+  .buttons small {
+    display: none;
+  }
+  .buttons .primary {
+    grid-column: auto;
+  }
+  .detail {
+    max-height: 95%;
+    overflow: auto;
+  }
+}
