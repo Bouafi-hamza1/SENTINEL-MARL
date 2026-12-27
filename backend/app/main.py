@@ -176,7 +176,13 @@ class Environment(Schema):
     weights: list[float] = Field([1, 2, 1, 0.5, 0.2, 0], min_length=6, max_length=6)
 
 
+class Turn(Schema):
+    actions: dict[str, int] = Field(default_factory=dict)
+    turn: int | None = None
+
+
 class Simulation(Schema):
+    control: Literal["auto", "manual", "coop", "duel"] = "auto"
     env: Environment = Environment()
     seed: int = Field(42, ge=0, le=10000000)
     policy: str = "heuristic"
@@ -315,6 +321,9 @@ def simulation(c: Simulation):
             del sessions[abandoned]
             status(abandoned, "completed")
         episode = Episode(c.env.model_dump(), c.seed, policy, c.mode)
+        episode.control = c.control
+        if c.control == "duel":
+            episode.rival = Episode(c.env.model_dump(), c.seed, policy, c.mode)
         key = create(
             "simulation",
             dict(**c.model_dump(), spec=getattr(policy, "spec", None)),
@@ -326,12 +335,34 @@ def simulation(c: Simulation):
 
 
 @app.post("/api/simulations/{key}/step")
-def step(key: str):
+def step(key: str, body: Turn | None = None):
     with lock:
         if key not in sessions:
             raise HTTPException(409, "Épisode terminé ou inactif")
         ep = sessions[key]
-        frame = ep.advance()
+        request = body or Turn()
+        human = request.actions
+        if request.turn is not None and request.turn != ep.env.time:
+            raise HTTPException(409, "Tour déjà joué")
+        required = set(ep.env.agents)
+        if ep.control == "auto":
+            required.clear()
+        elif ep.control == "coop":
+            required = {"zone_0"}
+        if set(human) != required or any(
+            not ep.env.action_space(a).contains(x) or not ep.obs[a]["action_mask"][x]
+            for a, x in human.items()
+        ):
+            raise HTTPException(422, "Actions manquantes ou interdites")
+        if ep.control == "coop":
+            actions, _ = ep.decide()
+            frame = ep.advance({**actions, **human})
+        else:
+            frame = ep.advance(human or None)
+        if ep.control == "duel":
+            ep.rival.advance()
+            if not ep.env.agents:
+                frame["rival"] = ep.rival.frames
         append(key, frame)
         if not ep.env.agents:
             status(key, "completed")
